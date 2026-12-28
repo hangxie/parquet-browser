@@ -47,7 +47,7 @@ func Test_FormatColumnName(t *testing.T) {
 func Test_GetColumnChunkInfo_ValidIndices(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -65,7 +65,7 @@ func Test_GetColumnChunkInfo_ValidIndices(t *testing.T) {
 func Test_GetColumnChunkInfo_InvalidIndices(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -93,7 +93,7 @@ func Test_GetColumnChunkInfo_InvalidIndices(t *testing.T) {
 func Test_GetAllColumnChunksInfo_ValidIndex(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -110,7 +110,7 @@ func Test_GetAllColumnChunksInfo_ValidIndex(t *testing.T) {
 func Test_GetAllColumnChunksInfo_InvalidIndex(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -131,7 +131,7 @@ func Test_GetAllColumnChunksInfo_InvalidIndex(t *testing.T) {
 	}
 }
 
-// Legacy LIST/MAP layouts are normalized to List.Element, with schema lookups renamed in step.
+// Legacy LIST/MAP layouts are normalized to List.Element and Key_value, with schema lookups renamed in step.
 func Test_ListMapLayoutFile_Columns(t *testing.T) {
 	pr := openFixture(t, "list-map-layout.parquet")
 
@@ -149,10 +149,10 @@ func Test_ListMapLayoutFile_Columns(t *testing.T) {
 		{"Logical_map.Key_value.Key", []string{"Logical_map", "Key_value", "Key"}, "BYTE_ARRAY", "STRING", "UTF8", []string{"x"}},
 		{"Logical_map.Key_value.Value", []string{"Logical_map", "Key_value", "Value"}, "INT32", "-", "-", []string{"1"}},
 		{"Legacy.List.Element", []string{"Legacy", "List", "Element"}, "INT32", "-", "-", []string{"1", "2", "3"}},
-		{"Entries_map.Entries.Key", []string{"Entries_map", "Entries", "Key"}, "BYTE_ARRAY", "STRING", "UTF8", []string{"x"}},
-		{"Entries_map.Entries.Value", []string{"Entries_map", "Entries", "Value"}, "INT32", "-", "-", []string{"42"}},
-		{"Entries_logical.Entries.Key", []string{"Entries_logical", "Entries", "Key"}, "BYTE_ARRAY", "STRING", "UTF8", []string{"x"}},
-		{"Entries_logical.Entries.Value", []string{"Entries_logical", "Entries", "Value"}, "INT32", "-", "-", []string{"42"}},
+		{"Entries_map.Key_value.Key", []string{"Entries_map", "Key_value", "Key"}, "BYTE_ARRAY", "STRING", "UTF8", []string{"x"}},
+		{"Entries_map.Key_value.Value", []string{"Entries_map", "Key_value", "Value"}, "INT32", "-", "-", []string{"42"}},
+		{"Entries_logical.Key_value.Key", []string{"Entries_logical", "Key_value", "Key"}, "BYTE_ARRAY", "STRING", "UTF8", []string{"x"}},
+		{"Entries_logical.Key_value.Value", []string{"Entries_logical", "Key_value", "Value"}, "INT32", "-", "-", []string{"42"}},
 	}
 
 	columns, err := pr.GetAllColumnChunksInfo(0)

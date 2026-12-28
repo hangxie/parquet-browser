@@ -1,46 +1,82 @@
 package model
 
 import (
+	"math"
 	"testing"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/stretchr/testify/require"
 )
+
+func Test_ChunkIndex32(t *testing.T) {
+	// Past MaxInt32 on 64-bit; wraps negative on 32-bit, which must fail the same way.
+	overflow := math.MaxInt32
+	overflow++
+
+	tests := []struct {
+		name     string
+		rgIndex  int
+		colIndex int
+		wantRG   int32
+		wantCol  int32
+		wantErr  error
+	}{
+		{"zero", 0, 0, 0, 0, nil},
+		{"largest", math.MaxInt32, math.MaxInt32, math.MaxInt32, math.MaxInt32, nil},
+		{"negative row group", -1, 0, 0, 0, ErrInvalidRowGroupIndex},
+		{"row group past int32", overflow, 0, 0, 0, ErrInvalidRowGroupIndex},
+		{"negative column", 0, -1, 0, 0, ErrInvalidColumnIndex},
+		{"column past int32", 0, overflow, 0, 0, ErrInvalidColumnIndex},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rg, col, err := chunkIndex32(tt.rgIndex, tt.colIndex)
+			if tt.wantErr != nil {
+				require.ErrorIs(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.wantRG, rg)
+			require.Equal(t, tt.wantCol, col)
+		})
+	}
+}
 
 func Test_CountLeafColumns(t *testing.T) {
 	tests := []struct {
 		name     string
-		schema   []*parquet.SchemaElement
+		schema   []*format.SchemaElement
 		expected int
 	}{
 		{
 			name:     "Empty schema",
-			schema:   []*parquet.SchemaElement{},
+			schema:   []*format.SchemaElement{},
 			expected: 0,
 		},
 		{
 			name: "Only leaf columns",
-			schema: []*parquet.SchemaElement{
+			schema: []*format.SchemaElement{
 				{Name: "root", NumChildren: intPtr(2)},
-				{Name: "col1", Type: parquetTypePtr(parquet.Type_INT32)},
-				{Name: "col2", Type: parquetTypePtr(parquet.Type_BYTE_ARRAY)},
+				{Name: "col1", Type: parquetTypePtr(format.Type_INT32)},
+				{Name: "col2", Type: parquetTypePtr(format.Type_BYTE_ARRAY)},
 			},
 			expected: 2,
 		},
 		{
 			name: "Mixed leaf and group nodes",
-			schema: []*parquet.SchemaElement{
+			schema: []*format.SchemaElement{
 				{Name: "root", NumChildren: intPtr(3)},
-				{Name: "col1", Type: parquetTypePtr(parquet.Type_INT32)},
+				{Name: "col1", Type: parquetTypePtr(format.Type_INT32)},
 				{Name: "group", NumChildren: intPtr(2)},
-				{Name: "col2", Type: parquetTypePtr(parquet.Type_INT64)},
-				{Name: "col3", Type: parquetTypePtr(parquet.Type_BOOLEAN)},
+				{Name: "col2", Type: parquetTypePtr(format.Type_INT64)},
+				{Name: "col3", Type: parquetTypePtr(format.Type_BOOLEAN)},
 			},
 			expected: 3, // Only col1, col2, col3 are leaf columns
 		},
 		{
 			name: "Only group nodes",
-			schema: []*parquet.SchemaElement{
+			schema: []*format.SchemaElement{
 				{Name: "root", NumChildren: intPtr(2)},
 				{Name: "group1", NumChildren: intPtr(1)},
 				{Name: "group2", NumChildren: intPtr(1)},
@@ -60,7 +96,7 @@ func Test_CountLeafColumns(t *testing.T) {
 func Test_FormatLogicalType(t *testing.T) {
 	tests := []struct {
 		name        string
-		logicalType *parquet.LogicalType
+		logicalType *format.LogicalType
 		expected    string
 	}{
 		{
@@ -70,49 +106,49 @@ func Test_FormatLogicalType(t *testing.T) {
 		},
 		{
 			name:        "STRING type",
-			logicalType: &parquet.LogicalType{STRING: &parquet.StringType{}},
+			logicalType: &format.LogicalType{STRING: &format.StringType{}},
 			expected:    "STRING",
 		},
 		{
 			name:        "MAP type",
-			logicalType: &parquet.LogicalType{MAP: &parquet.MapType{}},
+			logicalType: &format.LogicalType{MAP: &format.MapType{}},
 			expected:    "MAP",
 		},
 		{
 			name:        "LIST type",
-			logicalType: &parquet.LogicalType{LIST: &parquet.ListType{}},
+			logicalType: &format.LogicalType{LIST: &format.ListType{}},
 			expected:    "LIST",
 		},
 		{
 			name:        "ENUM type",
-			logicalType: &parquet.LogicalType{ENUM: &parquet.EnumType{}},
+			logicalType: &format.LogicalType{ENUM: &format.EnumType{}},
 			expected:    "ENUM",
 		},
 		{
 			name: "DECIMAL type",
-			logicalType: &parquet.LogicalType{
-				DECIMAL: &parquet.DecimalType{Precision: 10, Scale: 2},
+			logicalType: &format.LogicalType{
+				DECIMAL: &format.DecimalType{Precision: 10, Scale: 2},
 			},
 			expected: "DECIMAL(10,2)",
 		},
 		{
 			name:        "DATE type",
-			logicalType: &parquet.LogicalType{DATE: &parquet.DateType{}},
+			logicalType: &format.LogicalType{DATE: &format.DateType{}},
 			expected:    "DATE",
 		},
 		{
 			name:        "JSON type",
-			logicalType: &parquet.LogicalType{JSON: &parquet.JsonType{}},
+			logicalType: &format.LogicalType{JSON: &format.JsonType{}},
 			expected:    "JSON",
 		},
 		{
 			name:        "BSON type",
-			logicalType: &parquet.LogicalType{BSON: &parquet.BsonType{}},
+			logicalType: &format.LogicalType{BSON: &format.BsonType{}},
 			expected:    "BSON",
 		},
 		{
 			name:        "UUID type",
-			logicalType: &parquet.LogicalType{UUID: &parquet.UUIDType{}},
+			logicalType: &format.LogicalType{UUID: &format.UUIDType{}},
 			expected:    "UUID",
 		},
 	}
@@ -126,13 +162,13 @@ func Test_FormatLogicalType(t *testing.T) {
 }
 
 func Test_FindSchemaElement(t *testing.T) {
-	schema := []*parquet.SchemaElement{
+	schema := []*format.SchemaElement{
 		{Name: "Parquet_go_root", NumChildren: intPtr(3)},
-		{Name: "field1", Type: parquetTypePtr(parquet.Type_INT32)},
+		{Name: "field1", Type: parquetTypePtr(format.Type_INT32)},
 		{Name: "group1", NumChildren: intPtr(2)},
-		{Name: "nested1", Type: parquetTypePtr(parquet.Type_INT64)},
-		{Name: "nested2", Type: parquetTypePtr(parquet.Type_BOOLEAN)},
-		{Name: "field2", Type: parquetTypePtr(parquet.Type_BYTE_ARRAY)},
+		{Name: "nested1", Type: parquetTypePtr(format.Type_INT64)},
+		{Name: "nested2", Type: parquetTypePtr(format.Type_BOOLEAN)},
+		{Name: "field2", Type: parquetTypePtr(format.Type_BYTE_ARRAY)},
 	}
 
 	tests := []struct {
@@ -188,73 +224,73 @@ func Test_FindSchemaElement(t *testing.T) {
 func Test_FormatLogicalType_TimeTypes(t *testing.T) {
 	tests := []struct {
 		name        string
-		logicalType *parquet.LogicalType
+		logicalType *format.LogicalType
 		expected    string
 	}{
 		{
 			name: "TIME with millis",
-			logicalType: &parquet.LogicalType{
-				TIME: &parquet.TimeType{
+			logicalType: &format.LogicalType{
+				TIME: &format.TimeType{
 					IsAdjustedToUTC: true,
-					Unit:            &parquet.TimeUnit{MILLIS: &parquet.MilliSeconds{}},
+					Unit:            &format.TimeUnit{MILLIS: &format.MilliSeconds{}},
 				},
 			},
 			expected: "TIME(MILLIS,UTC)",
 		},
 		{
 			name: "TIME with micros",
-			logicalType: &parquet.LogicalType{
-				TIME: &parquet.TimeType{
+			logicalType: &format.LogicalType{
+				TIME: &format.TimeType{
 					IsAdjustedToUTC: false,
-					Unit:            &parquet.TimeUnit{MICROS: &parquet.MicroSeconds{}},
+					Unit:            &format.TimeUnit{MICROS: &format.MicroSeconds{}},
 				},
 			},
 			expected: "TIME(MICROS,local)",
 		},
 		{
 			name: "TIME with nanos",
-			logicalType: &parquet.LogicalType{
-				TIME: &parquet.TimeType{
+			logicalType: &format.LogicalType{
+				TIME: &format.TimeType{
 					IsAdjustedToUTC: true,
-					Unit:            &parquet.TimeUnit{NANOS: &parquet.NanoSeconds{}},
+					Unit:            &format.TimeUnit{NANOS: &format.NanoSeconds{}},
 				},
 			},
 			expected: "TIME(NANOS,UTC)",
 		},
 		{
 			name: "TIMESTAMP with millis",
-			logicalType: &parquet.LogicalType{
-				TIMESTAMP: &parquet.TimestampType{
+			logicalType: &format.LogicalType{
+				TIMESTAMP: &format.TimestampType{
 					IsAdjustedToUTC: true,
-					Unit:            &parquet.TimeUnit{MILLIS: &parquet.MilliSeconds{}},
+					Unit:            &format.TimeUnit{MILLIS: &format.MilliSeconds{}},
 				},
 			},
 			expected: "TIMESTAMP(MILLIS,UTC)",
 		},
 		{
 			name: "TIMESTAMP with micros",
-			logicalType: &parquet.LogicalType{
-				TIMESTAMP: &parquet.TimestampType{
+			logicalType: &format.LogicalType{
+				TIMESTAMP: &format.TimestampType{
 					IsAdjustedToUTC: false,
-					Unit:            &parquet.TimeUnit{MICROS: &parquet.MicroSeconds{}},
+					Unit:            &format.TimeUnit{MICROS: &format.MicroSeconds{}},
 				},
 			},
 			expected: "TIMESTAMP(MICROS,local)",
 		},
 		{
 			name: "TIMESTAMP with nanos",
-			logicalType: &parquet.LogicalType{
-				TIMESTAMP: &parquet.TimestampType{
+			logicalType: &format.LogicalType{
+				TIMESTAMP: &format.TimestampType{
 					IsAdjustedToUTC: true,
-					Unit:            &parquet.TimeUnit{NANOS: &parquet.NanoSeconds{}},
+					Unit:            &format.TimeUnit{NANOS: &format.NanoSeconds{}},
 				},
 			},
 			expected: "TIMESTAMP(NANOS,UTC)",
 		},
 		{
 			name: "INTEGER with bit width",
-			logicalType: &parquet.LogicalType{
-				INTEGER: &parquet.IntType{
+			logicalType: &format.LogicalType{
+				INTEGER: &format.IntType{
 					BitWidth: 8,
 					IsSigned: true,
 				},
@@ -274,32 +310,32 @@ func Test_FormatLogicalType_TimeTypes(t *testing.T) {
 func Test_FormatLogicalType_AdditionalTypes(t *testing.T) {
 	tests := []struct {
 		name        string
-		logicalType *parquet.LogicalType
+		logicalType *format.LogicalType
 		expected    string
 	}{
 		{
 			name:        "UNKNOWN type",
-			logicalType: &parquet.LogicalType{UNKNOWN: &parquet.NullType{}},
+			logicalType: &format.LogicalType{UNKNOWN: &format.NullType{}},
 			expected:    "UNKNOWN",
 		},
 		{
 			name:        "JSON type",
-			logicalType: &parquet.LogicalType{JSON: &parquet.JsonType{}},
+			logicalType: &format.LogicalType{JSON: &format.JsonType{}},
 			expected:    "JSON",
 		},
 		{
 			name:        "BSON type",
-			logicalType: &parquet.LogicalType{BSON: &parquet.BsonType{}},
+			logicalType: &format.LogicalType{BSON: &format.BsonType{}},
 			expected:    "BSON",
 		},
 		{
 			name:        "UUID type",
-			logicalType: &parquet.LogicalType{UUID: &parquet.UUIDType{}},
+			logicalType: &format.LogicalType{UUID: &format.UUIDType{}},
 			expected:    "UUID",
 		},
 		{
 			name:        "FLOAT16 type",
-			logicalType: &parquet.LogicalType{FLOAT16: &parquet.Float16Type{}},
+			logicalType: &format.LogicalType{FLOAT16: &format.Float16Type{}},
 			expected:    "FLOAT16",
 		},
 	}

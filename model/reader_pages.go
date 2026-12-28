@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
-	"github.com/hangxie/parquet-go/v3/reader"
+	"github.com/parquet-tools/parquet-go"
+	"github.com/parquet-tools/parquet-go/format"
 )
 
 // PageMetadata contains metadata about a page
@@ -31,9 +31,9 @@ type PageMetadata struct {
 	MaxValueFormatted         string `json:"maxValueFormatted,omitempty"`
 }
 
-func convertPageHeaderInfoToMetadata(headerInfo reader.PageHeaderInfo, columnMeta *parquet.ColumnMetaData, schemaElem *parquet.SchemaElement) PageMetadata {
+func convertPageHeaderInfoToMetadata(headerInfo parquet.PageHeaderInfo, columnMeta *format.ColumnMetaData, schemaElem *format.SchemaElement) PageMetadata {
 	pageInfo := PageMetadata{
-		Index:            headerInfo.Index,
+		Index:            int(headerInfo.Index),
 		Offset:           headerInfo.Offset,
 		PageType:         headerInfo.PageType.String(),
 		CompressedSize:   headerInfo.CompressedSize,
@@ -43,7 +43,7 @@ func convertPageHeaderInfoToMetadata(headerInfo reader.PageHeaderInfo, columnMet
 	}
 
 	switch headerInfo.PageType {
-	case parquet.PageType_DATA_PAGE, parquet.PageType_DATA_PAGE_V2:
+	case format.PageType_DATA_PAGE, format.PageType_DATA_PAGE_V2:
 		pageInfo.Encoding = headerInfo.Encoding.String()
 		pageInfo.DefLevelEncoding = headerInfo.DefLevelEncoding.String()
 		pageInfo.RepLevelEncoding = headerInfo.RepLevelEncoding.String()
@@ -70,7 +70,7 @@ func convertPageHeaderInfoToMetadata(headerInfo reader.PageHeaderInfo, columnMet
 				pageInfo.MaxValue = FormatStatValue(maxValueBytes, columnMeta, schemaElem)
 			}
 		}
-	case parquet.PageType_DICTIONARY_PAGE:
+	case format.PageType_DICTIONARY_PAGE:
 		pageInfo.Encoding = headerInfo.Encoding.String()
 	}
 
@@ -119,7 +119,12 @@ func (pr *ParquetReader) pageMetadataList(ctx context.Context, rgIndex, colIndex
 
 	schemaElem := findSchemaElement(pr.metadata.Schema, meta.PathInSchema)
 
-	pageHeaders, err := pr.Reader.GetAllPageHeadersWithContext(ctx, rgIndex, colIndex)
+	rg32, col32, err := chunkIndex32(rgIndex, colIndex)
+	if err != nil {
+		return nil, err
+	}
+	// GetAllPageHeaders returns the headers read before a broken page next to the error; the page list reports the error and drops the partial pages with it.
+	pageHeaders, err := pr.Reader.GetAllPageHeaders(ctx, rg32, col32)
 	if err != nil {
 		return nil, err
 	}

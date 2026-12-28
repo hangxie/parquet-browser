@@ -3,8 +3,6 @@ package model
 import (
 	"context"
 	"fmt"
-
-	"github.com/hangxie/parquet-go/v3/reader"
 )
 
 // GetPageContent reads and decodes the values from a specific page
@@ -38,8 +36,6 @@ func (pr *ParquetReader) pageContent(ctx context.Context, rgIndex, colIndex, pag
 			colIndex, numColumns, ErrInvalidColumnIndex)
 	}
 
-	meta := rg.Columns[colIndex].MetaData
-
 	pages, err := pr.pageMetadataList(ctx, rgIndex, colIndex)
 	if err != nil {
 		return nil, err
@@ -57,7 +53,7 @@ func (pr *ParquetReader) pageContent(ctx context.Context, rgIndex, colIndex, pag
 	case "DATA_PAGE", "DATA_PAGE_V2":
 		// Decoded below.
 	case "DICTIONARY_PAGE":
-		return pr.readDictionaryPageContent(ctx, rgIndex, colIndex, pageIndex, pages)
+		return pr.readDictionaryPageContent(ctx, rgIndex, colIndex)
 	default:
 		// Other page types (INDEX_PAGE, ...) carry no user data.
 		return []interface{}{}, nil
@@ -68,21 +64,28 @@ func (pr *ParquetReader) pageContent(ctx context.Context, rgIndex, colIndex, pag
 		rowsBeforeThisRG += pr.metadata.RowGroups[i].NumRows
 	}
 
-	freshReader, err := reader.NewParquetColumnReaderWithContext(ctx, pr.Reader.PFile, reader.WithNP(4))
+	columnReader, err := pr.Reader.OpenColumnReader(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = freshReader.ReadStopWithContext(ctx) }()
+	defer func() { _ = columnReader.CloseContext(ctx) }()
+
+	// Column readers address columns by schema index, not column chunk index.
+	leaves := columnReader.Schema().Leaves()
+	if colIndex >= len(leaves) {
+		return nil, fmt.Errorf("column chunk %d has no leaf column: %w", colIndex, ErrInvalidColumnIndex)
+	}
+	leaf := leaves[colIndex]
 
 	if rowsBeforeThisRG > 0 {
-		err = freshReader.SkipRowsWithContext(ctx, rowsBeforeThisRG)
+		err = columnReader.SkipColumnRows(ctx, leaf, rowsBeforeThisRG)
 		if err != nil {
 			return nil, err
 		}
 	}
 
 	// Values are read per column chunk, then sliced down to this page.
-	allValues, _, _, err := freshReader.ReadColumnByIndexWithContext(ctx, int64(colIndex), meta.NumValues)
+	allValues, _, _, err := columnReader.ReadColumn(ctx, leaf, rg.NumRows)
 	if err != nil {
 		return nil, err
 	}
@@ -103,12 +106,12 @@ func (pr *ParquetReader) pageContent(ctx context.Context, rgIndex, colIndex, pag
 }
 
 // readDictionaryPageContent reads and decodes dictionary page values
-func (pr *ParquetReader) readDictionaryPageContent(ctx context.Context, rgIndex, colIndex, pageIndex int, pages []PageMetadata) ([]interface{}, error) {
-	rg := pr.metadata.RowGroups[rgIndex]
-	meta := rg.Columns[colIndex].MetaData
-	pageInfo := pages[pageIndex]
-
-	values, err := pr.Reader.ReadDictionaryPageValuesWithContext(ctx, pageInfo.Offset, meta.Codec, meta.Type)
+func (pr *ParquetReader) readDictionaryPageContent(ctx context.Context, rgIndex, colIndex int) ([]interface{}, error) {
+	rg32, col32, err := chunkIndex32(rgIndex, colIndex)
+	if err != nil {
+		return nil, err
+	}
+	values, err := pr.Reader.ReadDictionaryPageValues(ctx, rg32, col32)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read dictionary page: %w", err)
 	}

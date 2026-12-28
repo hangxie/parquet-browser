@@ -2,13 +2,25 @@ package model
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 )
 
+// chunkIndex32 converts row group and column indexes to the int32 indexes parquet-go takes.
+func chunkIndex32(rgIndex, colIndex int) (int32, int32, error) {
+	if rgIndex < 0 || rgIndex > math.MaxInt32 {
+		return 0, 0, fmt.Errorf("row group index %d out of int32 range: %w", rgIndex, ErrInvalidRowGroupIndex)
+	}
+	if colIndex < 0 || colIndex > math.MaxInt32 {
+		return 0, 0, fmt.Errorf("column index %d out of int32 range: %w", colIndex, ErrInvalidColumnIndex)
+	}
+	return int32(rgIndex), int32(colIndex), nil
+}
+
 // countLeafColumns counts the schema elements that carry a physical type
-func countLeafColumns(schema []*parquet.SchemaElement) int {
+func countLeafColumns(schema []*format.SchemaElement) int {
 	count := 0
 	for _, elem := range schema {
 		if elem.IsSetType() {
@@ -21,7 +33,7 @@ func countLeafColumns(schema []*parquet.SchemaElement) int {
 // findSchemaElement finds the schema element for a given path
 //
 //nolint:gocognit // Complex path matching with stack-based tree traversal - inherent complexity
-func findSchemaElement(schema []*parquet.SchemaElement, pathInSchema []string) *parquet.SchemaElement {
+func findSchemaElement(schema []*format.SchemaElement, pathInSchema []string) *format.SchemaElement {
 	if len(pathInSchema) == 0 || len(schema) == 0 {
 		return nil
 	}
@@ -33,7 +45,7 @@ func findSchemaElement(schema []*parquet.SchemaElement, pathInSchema []string) *
 	}
 
 	var stack []stackEntry
-	var candidates []*parquet.SchemaElement
+	var candidates []*format.SchemaElement
 
 	for _, elem := range schema {
 		if elem.Name == "Parquet_go_root" || elem.Name == "" {
@@ -97,7 +109,7 @@ func findSchemaElement(schema []*parquet.SchemaElement, pathInSchema []string) *
 }
 
 // formatLogicalType formats the logical type for display
-func formatLogicalType(logicalType *parquet.LogicalType) string {
+func formatLogicalType(logicalType *format.LogicalType) string {
 	if logicalType == nil {
 		return "-"
 	}
@@ -177,7 +189,7 @@ func formatLogicalType(logicalType *parquet.LogicalType) string {
 }
 
 // formatTimeUnit formats a TimeUnit to a clean string representation
-func formatTimeUnit(unit *parquet.TimeUnit) string {
+func formatTimeUnit(unit *format.TimeUnit) string {
 	if unit == nil {
 		return "unknown"
 	}

@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/rivo/tview"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -43,7 +43,7 @@ func Test_TUIApp_showPageContent(t *testing.T) {
 			Encoding:                  "PLAIN",
 		},
 	}
-	meta := &parquet.ColumnMetaData{Type: parquet.Type_INT32}
+	meta := &format.ColumnMetaData{Type: format.Type_INT32}
 
 	queueTUIUpdate(t, app, func() {
 		app.showPageContent(0, 0, 0, pages, meta)
@@ -87,7 +87,7 @@ func Test_TUIApp_showPageContent_Error(t *testing.T) {
 			Encoding:                  "PLAIN",
 		},
 	}
-	meta := &parquet.ColumnMetaData{Type: parquet.Type_INT32}
+	meta := &format.ColumnMetaData{Type: format.Type_INT32}
 
 	queueTUIUpdate(t, app, func() {
 		app.showPageContent(0, 0, 0, pages, meta)
@@ -258,8 +258,8 @@ func Test_pageContentBuilder_build(t *testing.T) {
 						NumValues:                 3,
 						Encoding:                  "PLAIN",
 					},
-					meta: &parquet.ColumnMetaData{
-						Type: parquet.Type_BYTE_ARRAY,
+					meta: &format.ColumnMetaData{
+						Type: format.Type_BYTE_ARRAY,
 					},
 					ctx:    ctx,
 					cancel: cancel,
@@ -292,8 +292,8 @@ func Test_pageContentBuilder_build(t *testing.T) {
 					pageInfo: model.PageMetadata{
 						PageType: "DATA_PAGE",
 					},
-					meta: &parquet.ColumnMetaData{
-						Type: parquet.Type_BYTE_ARRAY,
+					meta: &format.ColumnMetaData{
+						Type: format.Type_BYTE_ARRAY,
 					},
 					ctx:    ctx,
 					cancel: cancel,

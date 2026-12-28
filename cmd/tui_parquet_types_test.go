@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -11,57 +11,57 @@ func Test_parsePhysicalType(t *testing.T) {
 	tests := []struct {
 		name     string
 		typeStr  string
-		expected parquet.Type
+		expected format.Type
 	}{
 		{
 			name:     "BOOLEAN type",
 			typeStr:  "BOOLEAN",
-			expected: parquet.Type_BOOLEAN,
+			expected: format.Type_BOOLEAN,
 		},
 		{
 			name:     "INT32 type",
 			typeStr:  "INT32",
-			expected: parquet.Type_INT32,
+			expected: format.Type_INT32,
 		},
 		{
 			name:     "INT64 type",
 			typeStr:  "INT64",
-			expected: parquet.Type_INT64,
+			expected: format.Type_INT64,
 		},
 		{
 			name:     "INT96 type",
 			typeStr:  "INT96",
-			expected: parquet.Type_INT96,
+			expected: format.Type_INT96,
 		},
 		{
 			name:     "FLOAT type",
 			typeStr:  "FLOAT",
-			expected: parquet.Type_FLOAT,
+			expected: format.Type_FLOAT,
 		},
 		{
 			name:     "DOUBLE type",
 			typeStr:  "DOUBLE",
-			expected: parquet.Type_DOUBLE,
+			expected: format.Type_DOUBLE,
 		},
 		{
 			name:     "BYTE_ARRAY type",
 			typeStr:  "BYTE_ARRAY",
-			expected: parquet.Type_BYTE_ARRAY,
+			expected: format.Type_BYTE_ARRAY,
 		},
 		{
 			name:     "FIXED_LEN_BYTE_ARRAY type",
 			typeStr:  "FIXED_LEN_BYTE_ARRAY",
-			expected: parquet.Type_FIXED_LEN_BYTE_ARRAY,
+			expected: format.Type_FIXED_LEN_BYTE_ARRAY,
 		},
 		{
 			name:     "Unknown type defaults to BYTE_ARRAY",
 			typeStr:  "UNKNOWN",
-			expected: parquet.Type_BYTE_ARRAY,
+			expected: format.Type_BYTE_ARRAY,
 		},
 		{
 			name:     "Empty string defaults to BYTE_ARRAY",
 			typeStr:  "",
-			expected: parquet.Type_BYTE_ARRAY,
+			expected: format.Type_BYTE_ARRAY,
 		},
 	}
 
@@ -77,57 +77,57 @@ func Test_parseCompressionCodec(t *testing.T) {
 	tests := []struct {
 		name     string
 		codecStr string
-		expected parquet.CompressionCodec
+		expected format.CompressionCodec
 	}{
 		{
 			name:     "UNCOMPRESSED codec",
 			codecStr: "UNCOMPRESSED",
-			expected: parquet.CompressionCodec_UNCOMPRESSED,
+			expected: format.CompressionCodec_UNCOMPRESSED,
 		},
 		{
 			name:     "SNAPPY codec",
 			codecStr: "SNAPPY",
-			expected: parquet.CompressionCodec_SNAPPY,
+			expected: format.CompressionCodec_SNAPPY,
 		},
 		{
 			name:     "GZIP codec",
 			codecStr: "GZIP",
-			expected: parquet.CompressionCodec_GZIP,
+			expected: format.CompressionCodec_GZIP,
 		},
 		{
 			name:     "LZO codec",
 			codecStr: "LZO",
-			expected: parquet.CompressionCodec_LZO,
+			expected: format.CompressionCodec_LZO,
 		},
 		{
 			name:     "BROTLI codec",
 			codecStr: "BROTLI",
-			expected: parquet.CompressionCodec_BROTLI,
+			expected: format.CompressionCodec_BROTLI,
 		},
 		{
 			name:     "LZ4 codec",
 			codecStr: "LZ4",
-			expected: parquet.CompressionCodec_LZ4,
+			expected: format.CompressionCodec_LZ4,
 		},
 		{
 			name:     "ZSTD codec",
 			codecStr: "ZSTD",
-			expected: parquet.CompressionCodec_ZSTD,
+			expected: format.CompressionCodec_ZSTD,
 		},
 		{
 			name:     "LZ4_RAW codec",
 			codecStr: "LZ4_RAW",
-			expected: parquet.CompressionCodec_LZ4_RAW,
+			expected: format.CompressionCodec_LZ4_RAW,
 		},
 		{
 			name:     "Unknown codec defaults to UNCOMPRESSED",
 			codecStr: "UNKNOWN",
-			expected: parquet.CompressionCodec_UNCOMPRESSED,
+			expected: format.CompressionCodec_UNCOMPRESSED,
 		},
 		{
 			name:     "Empty string defaults to UNCOMPRESSED",
 			codecStr: "",
-			expected: parquet.CompressionCodec_UNCOMPRESSED,
+			expected: format.CompressionCodec_UNCOMPRESSED,
 		},
 	}
 

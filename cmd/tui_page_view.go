@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/rivo/tview"
 
 	"github.com/hangxie/parquet-browser/model"
@@ -138,7 +138,7 @@ func (app *TUIApp) showPageView(rgIndex, colIndex int) {
 		// The page table builder takes parquet ColumnMetaData, so rebuild one from the API data.
 		physicalType := parsePhysicalType(colInfo.PhysicalType)
 		codec := parseCompressionCodec(colInfo.Codec)
-		meta := &parquet.ColumnMetaData{
+		meta := &format.ColumnMetaData{
 			Type:                  physicalType,
 			Codec:                 codec,
 			NumValues:             colInfo.NumValues,

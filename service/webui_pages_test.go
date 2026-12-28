@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/gorilla/mux"
-	preader "github.com/hangxie/parquet-go/v3/reader"
+	"github.com/parquet-tools/parquet-go"
 	"github.com/stretchr/testify/require"
 )
 
@@ -397,7 +397,7 @@ func Test_HandlePagesView_ReaderError_RendersErrorPartial(t *testing.T) {
 func Test_HandlePagesView_EncryptionError_FriendlyMessage(t *testing.T) {
 	title, message := describeReaderError(fmt.Errorf(
 		"resolve column key: %w for column schema.double_field",
-		preader.ErrColumnKeyRequired,
+		parquet.ErrColumnKeyRequired,
 	))
 	require.Equal(t, "Column requires a decryption key", title)
 	require.Contains(t, message, "Column schema.double_field is encrypted.")

@@ -61,8 +61,11 @@ func (pr *ParquetReader) Close() error {
 		if pr.acquire(ctx) == nil {
 			defer pr.release()
 		}
-		err := pr.Reader.ReadStopWithContext(context.Background())
-		// ReadStop leaves the source handle open.
+		var err error
+		if pr.Reader.Reader != nil {
+			err = pr.Reader.CloseContext(context.Background())
+		}
+		// The reader leaves the source handle to its caller.
 		if pr.Reader.PFile != nil {
 			err = errors.Join(err, pr.Reader.PFile.Close())
 		}

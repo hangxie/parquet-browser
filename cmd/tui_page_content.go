@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/rivo/tview"
 
 	"github.com/hangxie/parquet-browser/model"
@@ -28,7 +28,7 @@ type pageContentBuilder struct {
 	pageIndex      int
 	pageInfo       model.PageMetadata
 	allPages       []model.PageMetadata
-	meta           *parquet.ColumnMetaData
+	meta           *format.ColumnMetaData
 	table          *tview.Table
 	allValues      []string // Pre-formatted values from API/model layer
 	statusTextView *tview.TextView
@@ -37,7 +37,7 @@ type pageContentBuilder struct {
 	cancel         context.CancelFunc
 }
 
-func (app *TUIApp) showPageContent(rgIndex, colIndex, pageIndex int, allPages []model.PageMetadata, meta *parquet.ColumnMetaData) {
+func (app *TUIApp) showPageContent(rgIndex, colIndex, pageIndex int, allPages []model.PageMetadata, meta *format.ColumnMetaData) {
 	pageInfo := allPages[pageIndex]
 	loadingModal := tview.NewModal().
 		SetText(fmt.Sprintf("Loading page content...\n\nPage Type: %s\nValues: %d\n\nPlease wait...",
