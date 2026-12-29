@@ -13,7 +13,7 @@ import (
 func Test_ReaderLock_ContextCancelsQueuedAcquire(t *testing.T) {
 	pf, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = pf.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(pf)
 	pr := NewParquetReader(pf)
 
 	held := make(chan struct{})
@@ -49,7 +49,7 @@ func Test_ReaderLock_ContextCancelsQueuedAcquire(t *testing.T) {
 func Test_WithLock_PreCancelledContextNeverRunsCallback(t *testing.T) {
 	pf, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = pf.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(pf)
 	pr := NewParquetReader(pf)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -70,7 +70,7 @@ func Test_WithLock_PreCancelledContextNeverRunsCallback(t *testing.T) {
 func Test_WithLock_ContextCancelsQueuedAcquire(t *testing.T) {
 	pf, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = pf.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(pf)
 	pr := NewParquetReader(pf)
 
 	held := make(chan struct{})
@@ -110,9 +110,8 @@ func Test_ParquetReader_Close(t *testing.T) {
 
 		require.NoError(t, pr.Close())
 
-		// The original source handle (Reader.PFile), which ReadStop does not
-		// touch, is now closed: a read from it fails.
-		_, rerr := pr.Reader.PFile.Read(make([]byte, 4))
+		// The reader leaves Reader.PFile to its caller, so a failing read shows Close closed it.
+		_, rerr := pr.Reader.PFile.ReadAt(make([]byte, 4), 0)
 		require.Error(t, rerr, "primary source handle should be closed")
 
 		// Idempotent: a second Close returns nil, not a pile of
@@ -124,6 +123,7 @@ func Test_ParquetReader_Close(t *testing.T) {
 		var pr *ParquetReader
 		require.NoError(t, pr.Close())
 		require.NoError(t, (&ParquetReader{}).Close())
+		require.NoError(t, NewParquetReader(&pio.ParquetReader{}).Close())
 	})
 }
 

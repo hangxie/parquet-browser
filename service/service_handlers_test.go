@@ -671,7 +671,7 @@ func Test_ZeroColumnFile_API(t *testing.T) {
 	})
 }
 
-// Legacy LIST/MAP layouts get List.Element names and render as LIST/MAP in every schema format.
+// Legacy LIST/MAP layouts get List.Element and Key_value names and render as parquet-tools does in every schema format.
 func Test_ListMapLayoutFile_API(t *testing.T) {
 	svc := newFixtureService(t, "list-map-layout.parquet")
 
@@ -693,10 +693,10 @@ func Test_ListMapLayoutFile_API(t *testing.T) {
 			"Logical_map.Key_value.Key",
 			"Logical_map.Key_value.Value",
 			"Legacy.List.Element",
-			"Entries_map.Entries.Key",
-			"Entries_map.Entries.Value",
-			"Entries_logical.Entries.Key",
-			"Entries_logical.Entries.Value",
+			"Entries_map.Key_value.Key",
+			"Entries_map.Key_value.Value",
+			"Entries_logical.Key_value.Key",
+			"Entries_logical.Key_value.Value",
 		}, names)
 		require.Equal(t, "STRING", columns[0].LogicalType)
 		require.Equal(t, "UTF8", columns[0].ConvertedType)
@@ -718,7 +718,7 @@ func Test_ListMapLayoutFile_API(t *testing.T) {
 			"Athena_logical []*string",
 			"Logical_list   []int32",
 			"Logical_map    map[string]int32",
-			"Legacy         [][]int32",
+			"Legacy         struct {",
 			"name=logical_map, type=MAP",
 		} {
 			require.Contains(t, body, want)

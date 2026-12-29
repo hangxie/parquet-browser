@@ -14,7 +14,7 @@ func Test_NewParquetReader(t *testing.T) {
 	t.Run("Opens and reads parquet file", func(t *testing.T) {
 		pr, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 		require.NoError(t, err)
-		defer func() { _ = pr.ReadStopWithContext(context.Background()) }()
+		defer pio.CloseParquetFileReader(pr)
 
 		// Wrap it in our ParquetReader
 		parquetReader := NewParquetReader(pr)
@@ -31,7 +31,7 @@ func Test_NewParquetReader(t *testing.T) {
 	t.Run("Gets row group info", func(t *testing.T) {
 		pr, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 		require.NoError(t, err)
-		defer func() { _ = pr.ReadStopWithContext(context.Background()) }()
+		defer pio.CloseParquetFileReader(pr)
 
 		parquetReader := NewParquetReader(pr)
 
@@ -45,7 +45,7 @@ func Test_NewParquetReader(t *testing.T) {
 	t.Run("Gets column chunk info", func(t *testing.T) {
 		pr, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 		require.NoError(t, err)
-		defer func() { _ = pr.ReadStopWithContext(context.Background()) }()
+		defer pio.CloseParquetFileReader(pr)
 
 		parquetReader := NewParquetReader(pr)
 
@@ -59,7 +59,7 @@ func Test_NewParquetReader(t *testing.T) {
 	t.Run("Gets page metadata", func(t *testing.T) {
 		pr, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 		require.NoError(t, err)
-		defer func() { _ = pr.ReadStopWithContext(context.Background()) }()
+		defer pio.CloseParquetFileReader(pr)
 
 		parquetReader := NewParquetReader(pr)
 
@@ -85,7 +85,7 @@ func fixturePath(t *testing.T, name string) string {
 func Test_NewParquetReader_WithRealFile(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -99,7 +99,7 @@ func Test_NewParquetReader_WithRealFile(t *testing.T) {
 func Test_GetFileInfo_WithRealFile(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 	info := pr.GetFileInfo()
@@ -118,7 +118,7 @@ func Test_GetFileInfo_WithRealFile(t *testing.T) {
 func Test_GetRowGroupInfo_ValidIndex(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -136,7 +136,7 @@ func Test_GetRowGroupInfo_ValidIndex(t *testing.T) {
 func Test_GetRowGroupInfo_InvalidIndex(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -160,7 +160,7 @@ func Test_GetRowGroupInfo_InvalidIndex(t *testing.T) {
 func Test_GetAllRowGroupsInfo(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 	infos := pr.GetAllRowGroupsInfo()

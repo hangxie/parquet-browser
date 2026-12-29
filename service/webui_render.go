@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	preader "github.com/hangxie/parquet-go/v3/reader"
+	"github.com/parquet-tools/parquet-go"
 )
 
 // webErrorData is the data model for the "error" template partial.
@@ -79,7 +79,7 @@ func describeReaderError(err error) (title, message string) {
 		return "Request interrupted", "The request was cancelled before it completed."
 	}
 	// Name the flag to pass when a column needs a key.
-	if errors.Is(err, preader.ErrColumnKeyRequired) {
+	if errors.Is(err, parquet.ErrColumnKeyRequired) {
 		columnPath := columnPathFromKeyRequiredError(err)
 		if columnPath != "" {
 			return "Column requires a decryption key",

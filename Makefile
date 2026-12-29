@@ -97,6 +97,7 @@ TEST_FILES := \
 	list-of-list.parquet \
 	negative-num-rows.parquet \
 	nested-array.parquet \
+	row-group.parquet \
 	zero-column.parquet
 
 .PHONY: pre-test

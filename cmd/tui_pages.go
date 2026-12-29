@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/rivo/tview"
 
 	"github.com/hangxie/parquet-browser/model"
@@ -15,7 +15,7 @@ type pageTableBuilder struct {
 	app            *TUIApp
 	rgIndex        int
 	colIndex       int
-	meta           *parquet.ColumnMetaData
+	meta           *format.ColumnMetaData
 	table          *tview.Table
 	pages          []model.PageMetadata
 	statusTextView *tview.TextView

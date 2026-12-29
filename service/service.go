@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/gorilla/mux"
-	"github.com/hangxie/parquet-go/v3/reader"
 	pio "github.com/hangxie/parquet-tools/io"
 	pschema "github.com/hangxie/parquet-tools/schema"
 
@@ -15,7 +14,7 @@ import (
 // ParquetService manages the Parquet file and provides HTTP endpoints
 type ParquetService struct {
 	reader        *model.ParquetReader
-	parquetReader *reader.ParquetReader // Raw reader for schema generation
+	parquetReader *pio.ParquetReader // Raw reader for schema generation
 	uri           string
 }
 

@@ -6,8 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/hangxie/parquet-go/v3/common"
-	"github.com/hangxie/parquet-go/v3/parquet"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/stretchr/testify/require"
 )
 
@@ -40,56 +39,56 @@ func Test_FormatStatValue(t *testing.T) {
 	tests := []struct {
 		name        string
 		value       []byte
-		parquetType parquet.Type
+		parquetType format.Type
 		expected    string
 	}{
 		{
 			name:        "Empty value",
 			value:       []byte{},
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    "-",
 		},
 		{
 			name:        "Nil value",
 			value:       nil,
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    "-",
 		},
 		{
 			name:        "INT32 value",
 			value:       []byte{0x01, 0x00, 0x00, 0x00}, // 1 in little-endian
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    "1",
 		},
 		{
 			name:        "INT64 value",
 			value:       []byte{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, // -1 in little-endian
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expected:    "-1",
 		},
 		{
 			name:        "BOOLEAN true",
 			value:       []byte{0x01},
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			expected:    "true",
 		},
 		{
 			name:        "BOOLEAN false",
 			value:       []byte{0x00},
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			expected:    "false",
 		},
 		{
 			name:        "BYTE_ARRAY as base64",
 			value:       []byte("test"),
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			expected:    "dGVzdA==", // Base64 encoded when no logical type
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := FormatStatValue(tt.value, &parquet.ColumnMetaData{Type: tt.parquetType}, nil)
+			result := FormatStatValue(tt.value, &format.ColumnMetaData{Type: tt.parquetType}, nil)
 			require.Equal(t, tt.expected, result)
 		})
 	}
@@ -99,61 +98,61 @@ func Test_RetrieveRawValue(t *testing.T) {
 	tests := []struct {
 		name        string
 		value       []byte
-		parquetType parquet.Type
+		parquetType format.Type
 		expected    interface{}
 	}{
 		{
 			name:        "Nil value",
 			value:       nil,
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    nil,
 		},
 		{
 			name:        "BOOLEAN true",
 			value:       []byte{0x01},
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			expected:    true,
 		},
 		{
 			name:        "BOOLEAN false",
 			value:       []byte{0x00},
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			expected:    false,
 		},
 		{
 			name:        "INT32 positive",
 			value:       []byte{0x2A, 0x00, 0x00, 0x00}, // 42
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    int32(42),
 		},
 		{
 			name:        "INT32 negative",
 			value:       []byte{0xFF, 0xFF, 0xFF, 0xFF}, // -1
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    int32(-1),
 		},
 		{
 			name:        "INT64",
 			value:       []byte{0x2A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, // 42
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expected:    int64(42),
 		},
 		{
 			name:        "FLOAT",
 			value:       []byte{0x00, 0x00, 0x80, 0x3F}, // 1.0 in IEEE 754 little-endian
-			parquetType: parquet.Type_FLOAT,
+			parquetType: format.Type_FLOAT,
 			expected:    float32(1.0),
 		},
 		{
 			name:        "DOUBLE",
 			value:       []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF0, 0x3F}, // 1.0 in IEEE 754 little-endian
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expected:    float64(1.0),
 		},
 		{
 			name:        "BYTE_ARRAY",
 			value:       []byte("hello"),
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			expected:    "hello",
 		},
 	}
@@ -226,56 +225,56 @@ func Test_FormatValue(t *testing.T) {
 	tests := []struct {
 		name        string
 		val         interface{}
-		parquetType parquet.Type
-		schemaElem  *parquet.SchemaElement
+		parquetType format.Type
+		schemaElem  *format.SchemaElement
 		expected    string
 	}{
 		{
 			name:        "Nil value",
 			val:         nil,
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			schemaElem:  nil,
 			expected:    "NULL",
 		},
 		{
 			name:        "Empty string",
 			val:         "",
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			schemaElem:  nil,
 			expected:    "",
 		},
 		{
 			name:        "Simple string (base64 encoded without schema)",
 			val:         "hello",
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			schemaElem:  nil,
 			expected:    "aGVsbG8=", // Base64 encoded by parquet-go's type converter
 		},
 		{
 			name:        "Integer value",
 			val:         42,
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			schemaElem:  nil,
 			expected:    "42",
 		},
 		{
 			name:        "Boolean true",
 			val:         true,
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			schemaElem:  nil,
 			expected:    "true",
 		},
 		{
 			name:        "Boolean false",
 			val:         false,
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			schemaElem:  nil,
 			expected:    "false",
 		},
 		{
 			name:        "Float value",
 			val:         3.14,
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			schemaElem:  nil,
 			expected:    "3.14",
 		},
@@ -312,22 +311,22 @@ func int96Bytes(nanos uint64, julianDay uint32) []byte {
 	return binary.LittleEndian.AppendUint32(b, julianDay)
 }
 
-func bsonSchemaElement() *parquet.SchemaElement {
-	return &parquet.SchemaElement{
-		Type:          parquet.TypePtr(parquet.Type_BYTE_ARRAY),
-		ConvertedType: parquet.ConvertedTypePtr(parquet.ConvertedType_BSON),
-		LogicalType:   &parquet.LogicalType{BSON: &parquet.BsonType{}},
+func bsonSchemaElement() *format.SchemaElement {
+	return &format.SchemaElement{
+		Type:          format.TypePtr(format.Type_BYTE_ARRAY),
+		ConvertedType: format.ConvertedTypePtr(format.ConvertedType_BSON),
+		LogicalType:   &format.LogicalType{BSON: &format.BsonType{}},
 	}
 }
 
-func decimalSchemaElement() *parquet.SchemaElement {
-	return &parquet.SchemaElement{
-		Type:          parquet.TypePtr(parquet.Type_INT32),
-		ConvertedType: parquet.ConvertedTypePtr(parquet.ConvertedType_DECIMAL),
-		Scale:         common.ToPtr(int32(2)),
-		Precision:     common.ToPtr(int32(9)),
-		LogicalType: &parquet.LogicalType{
-			DECIMAL: &parquet.DecimalType{Scale: 2, Precision: 9},
+func decimalSchemaElement() *format.SchemaElement {
+	return &format.SchemaElement{
+		Type:          format.TypePtr(format.Type_INT32),
+		ConvertedType: format.ConvertedTypePtr(format.ConvertedType_DECIMAL),
+		Scale:         new(int32(2)),
+		Precision:     new(int32(9)),
+		LogicalType: &format.LogicalType{
+			DECIMAL: &format.DecimalType{Scale: 2, Precision: 9},
 		},
 	}
 }
@@ -336,54 +335,54 @@ func Test_FormatValue_Rendering(t *testing.T) {
 	tests := []struct {
 		name        string
 		val         any
-		parquetType parquet.Type
-		schemaElem  *parquet.SchemaElement
+		parquetType format.Type
+		schemaElem  *format.SchemaElement
 		expected    string
 	}{
 		{
 			name:        "BSON as extended JSON",
 			val:         string(bsonInt32Doc("id", int32(0))),
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			schemaElem:  bsonSchemaElement(),
 			expected:    `{"id":{"$numberInt":"0"}}`,
 		},
 		{
 			name:        "BSON keeps document key order",
 			val:         string(bsonInt32Doc("z", int32(1), "a", int32(2))),
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			schemaElem:  bsonSchemaElement(),
 			expected:    `{"z":{"$numberInt":"1"},"a":{"$numberInt":"2"}}`,
 		},
 		{
 			name:        "Decimal zero keeps scale",
 			val:         int32(0),
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			schemaElem:  decimalSchemaElement(),
 			expected:    "0.00",
 		},
 		{
 			name:        "Decimal keeps trailing zero",
 			val:         int32(1050),
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			schemaElem:  decimalSchemaElement(),
 			expected:    "10.50",
 		},
 		{
 			name:        "Double positive infinity",
 			val:         math.Inf(1),
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expected:    "Infinity",
 		},
 		{
 			name:        "Float negative infinity",
 			val:         float32(math.Inf(-1)),
-			parquetType: parquet.Type_FLOAT,
+			parquetType: format.Type_FLOAT,
 			expected:    "-Infinity",
 		},
 		{
 			name:        "INT96 with pre-epoch Julian day",
 			val:         string(int96Bytes(4294967296, 2)),
-			parquetType: parquet.Type_INT96,
+			parquetType: format.Type_INT96,
 			expected:    "-4713-11-26T00:00:04.294967296Z",
 		},
 	}
@@ -399,47 +398,47 @@ func Test_FormatStatValue_Rendering(t *testing.T) {
 	tests := []struct {
 		name        string
 		value       []byte
-		parquetType parquet.Type
-		schemaElem  *parquet.SchemaElement
+		parquetType format.Type
+		schemaElem  *format.SchemaElement
 		expected    string
 	}{
 		{
 			name:        "BSON keeps document key order",
 			value:       bsonInt32Doc("z", int32(1), "a", int32(2)),
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			schemaElem:  bsonSchemaElement(),
 			expected:    `{"z":{"$numberInt":"1"},"a":{"$numberInt":"2"}}`,
 		},
 		{
 			name:        "Decimal zero keeps scale",
 			value:       binary.LittleEndian.AppendUint32(nil, 0),
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			schemaElem:  decimalSchemaElement(),
 			expected:    "0.00",
 		},
 		{
 			name:        "Double positive infinity",
 			value:       binary.LittleEndian.AppendUint64(nil, math.Float64bits(math.Inf(1))),
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expected:    "Infinity",
 		},
 		{
 			name:        "Float negative infinity",
 			value:       binary.LittleEndian.AppendUint32(nil, math.Float32bits(float32(math.Inf(-1)))),
-			parquetType: parquet.Type_FLOAT,
+			parquetType: format.Type_FLOAT,
 			expected:    "-Infinity",
 		},
 		{
 			name:        "INT96 with pre-epoch Julian day",
 			value:       int96Bytes(4294967296, 2),
-			parquetType: parquet.Type_INT96,
+			parquetType: format.Type_INT96,
 			expected:    "-4713-11-26T00:00:04.294967296Z",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := FormatStatValue(tt.value, &parquet.ColumnMetaData{Type: tt.parquetType}, tt.schemaElem)
+			result := FormatStatValue(tt.value, &format.ColumnMetaData{Type: tt.parquetType}, tt.schemaElem)
 			require.Equal(t, tt.expected, result)
 		})
 	}
@@ -451,32 +450,32 @@ func Test_FormatValue_Truncation(t *testing.T) {
 		longString[i] = 'a'
 	}
 
-	result := FormatValue(string(longString), parquet.Type_BYTE_ARRAY, nil)
+	result := FormatValue(string(longString), format.Type_BYTE_ARRAY, nil)
 	require.Equal(t, 203, len(result))
 	require.Equal(t, "...", result[200:])
 }
 
 func Test_FormatValue_WithLogicalType(t *testing.T) {
-	stringLogicalType := &parquet.LogicalType{STRING: &parquet.StringType{}}
-	schema := &parquet.SchemaElement{
+	stringLogicalType := &format.LogicalType{STRING: &format.StringType{}}
+	schema := &format.SchemaElement{
 		Name:        "test_string",
 		LogicalType: stringLogicalType,
 	}
 
-	result := FormatValue("hello", parquet.Type_BYTE_ARRAY, schema)
+	result := FormatValue("hello", format.Type_BYTE_ARRAY, schema)
 	require.Equal(t, "hello", result)
 }
 
 func Test_FindSchemaElementByPath(t *testing.T) {
-	schema := []*parquet.SchemaElement{
+	schema := []*format.SchemaElement{
 		{Name: "Parquet_go_root", NumChildren: intPtr(2)},
-		{Name: "field1", Type: parquetTypePtr(parquet.Type_INT32)},
-		{Name: "field2", Type: parquetTypePtr(parquet.Type_BYTE_ARRAY)},
+		{Name: "field1", Type: parquetTypePtr(format.Type_INT32)},
+		{Name: "field2", Type: parquetTypePtr(format.Type_BYTE_ARRAY)},
 	}
 
 	tests := []struct {
 		name         string
-		schema       []*parquet.SchemaElement
+		schema       []*format.SchemaElement
 		path         []string
 		expectNil    bool
 		expectedName string
@@ -523,9 +522,9 @@ func Test_FindSchemaElementByPath(t *testing.T) {
 }
 
 func Test_FindSchemaElementByPath_CaseInsensitive(t *testing.T) {
-	schema := []*parquet.SchemaElement{
+	schema := []*format.SchemaElement{
 		{Name: "Parquet_go_root", NumChildren: intPtr(1)},
-		{Name: "MyField", Type: parquetTypePtr(parquet.Type_INT32)},
+		{Name: "MyField", Type: parquetTypePtr(format.Type_INT32)},
 	}
 
 	result := findSchemaElement(schema, []string{"myfield"})
@@ -537,55 +536,55 @@ func Test_RetrieveRawValue_ErrorPaths(t *testing.T) {
 	tests := []struct {
 		name        string
 		value       []byte
-		parquetType parquet.Type
+		parquetType format.Type
 		expectError bool
 	}{
 		{
 			name:        "BOOLEAN with insufficient data",
 			value:       []byte{}, // Empty byte slice
-			parquetType: parquet.Type_BOOLEAN,
+			parquetType: format.Type_BOOLEAN,
 			expectError: true,
 		},
 		{
 			name:        "INT32 with insufficient data",
 			value:       []byte{0x01}, // Only 1 byte, need 4
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expectError: true,
 		},
 		{
 			name:        "INT32 with partial data",
 			value:       []byte{0x01, 0x02}, // Only 2 bytes, need 4
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expectError: true,
 		},
 		{
 			name:        "INT64 with insufficient data",
 			value:       []byte{0x01, 0x02, 0x03}, // Only 3 bytes, need 8
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expectError: true,
 		},
 		{
 			name:        "INT64 with partial data",
 			value:       []byte{0x01, 0x02, 0x03, 0x04}, // Only 4 bytes, need 8
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expectError: true,
 		},
 		{
 			name:        "FLOAT with insufficient data",
 			value:       []byte{0x01, 0x02}, // Only 2 bytes, need 4
-			parquetType: parquet.Type_FLOAT,
+			parquetType: format.Type_FLOAT,
 			expectError: true,
 		},
 		{
 			name:        "DOUBLE with insufficient data",
 			value:       []byte{0x01, 0x02, 0x03, 0x04}, // Only 4 bytes, need 8
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expectError: true,
 		},
 		{
 			name:        "DOUBLE with partial data",
 			value:       []byte{0x01, 0x02, 0x03, 0x04, 0x05}, // Only 5 bytes, need 8
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expectError: true,
 		},
 	}
@@ -608,49 +607,49 @@ func Test_RetrieveRawValue_EdgeCases(t *testing.T) {
 	tests := []struct {
 		name        string
 		value       []byte
-		parquetType parquet.Type
+		parquetType format.Type
 		expected    interface{}
 	}{
 		{
 			name:        "INT32 with exact size but zero bytes",
 			value:       []byte{0x00, 0x00, 0x00, 0x00},
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    int32(0),
 		},
 		{
 			name:        "INT64 with exact size but zero bytes",
 			value:       []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expected:    int64(0),
 		},
 		{
 			name:        "FLOAT with exact size but zero bytes",
 			value:       []byte{0x00, 0x00, 0x00, 0x00},
-			parquetType: parquet.Type_FLOAT,
+			parquetType: format.Type_FLOAT,
 			expected:    float32(0),
 		},
 		{
 			name:        "DOUBLE with exact size but zero bytes",
 			value:       []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expected:    float64(0),
 		},
 		{
 			name:        "Empty BYTE_ARRAY",
 			value:       []byte{},
-			parquetType: parquet.Type_BYTE_ARRAY,
+			parquetType: format.Type_BYTE_ARRAY,
 			expected:    "",
 		},
 		{
 			name:        "FIXED_LEN_BYTE_ARRAY falls through to default",
 			value:       []byte("fixed"),
-			parquetType: parquet.Type_FIXED_LEN_BYTE_ARRAY,
+			parquetType: format.Type_FIXED_LEN_BYTE_ARRAY,
 			expected:    "fixed",
 		},
 		{
 			name:        "INT96 falls through to default",
 			value:       []byte("int96value12"),
-			parquetType: parquet.Type_INT96,
+			parquetType: format.Type_INT96,
 			expected:    "int96value12",
 		},
 	}
@@ -667,43 +666,43 @@ func Test_RetrieveRawValue_MinMaxValues(t *testing.T) {
 	tests := []struct {
 		name        string
 		value       []byte
-		parquetType parquet.Type
+		parquetType format.Type
 		expected    interface{}
 	}{
 		{
 			name:        "INT32 max value",
 			value:       []byte{0xFF, 0xFF, 0xFF, 0x7F}, // 2147483647
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    int32(2147483647),
 		},
 		{
 			name:        "INT32 min value",
 			value:       []byte{0x00, 0x00, 0x00, 0x80}, // -2147483648
-			parquetType: parquet.Type_INT32,
+			parquetType: format.Type_INT32,
 			expected:    int32(-2147483648),
 		},
 		{
 			name:        "INT64 max value",
 			value:       []byte{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F}, // 9223372036854775807
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expected:    int64(9223372036854775807),
 		},
 		{
 			name:        "INT64 min value",
 			value:       []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80}, // -9223372036854775808
-			parquetType: parquet.Type_INT64,
+			parquetType: format.Type_INT64,
 			expected:    int64(-9223372036854775808),
 		},
 		{
 			name:        "FLOAT negative value",
 			value:       []byte{0x00, 0x00, 0x80, 0xBF}, // -1.0
-			parquetType: parquet.Type_FLOAT,
+			parquetType: format.Type_FLOAT,
 			expected:    float32(-1.0),
 		},
 		{
 			name:        "DOUBLE negative value",
 			value:       []byte{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF0, 0xBF}, // -1.0
-			parquetType: parquet.Type_DOUBLE,
+			parquetType: format.Type_DOUBLE,
 			expected:    float64(-1.0),
 		},
 	}
@@ -720,6 +719,6 @@ func intPtr(i int32) *int32 {
 	return &i
 }
 
-func parquetTypePtr(t parquet.Type) *parquet.Type {
+func parquetTypePtr(t format.Type) *format.Type {
 	return &t
 }

@@ -7,7 +7,7 @@ A triple-mode tool for browsing and inspecting Apache Parquet files:
 - **Server Mode**: HTTP API server for programmatic access
 - **Web UI Mode**: Modern web-based interface with HTMX for interactive browsing
 
-This tool is built upon [`github.com/hangxie/parquet-tools`](https://github.com/hangxie/parquet-tools) and [`github.com/hangxie/parquet-go`](https://github.com/hangxie/parquet-go). For batch processing or command-line operations on Parquet files, it is recommended to use `parquet-tools` directly.
+This tool is built upon [`github.com/hangxie/parquet-tools`](https://github.com/hangxie/parquet-tools) and [`github.com/parquet-tools/parquet-go`](https://github.com/parquet-tools/parquet-go). For batch processing or command-line operations on Parquet files, it is recommended to use `parquet-tools` directly.
 
 ## Backend Support
 
@@ -211,6 +211,8 @@ The schema is:
 
 All fields are optional and any combination may be supplied. CLI flags take precedence over file values, and per-column keys from the file are merged with `--column-key` flags (CLI wins on the same column path). Set the key file's permissions to `600` so other users cannot read it.
 
+Each key flag also has an environment-variable form, `--footer-key-env`, `--column-key-env column.path=ENV_NAME`, and `--aad-prefix-env`, which names a variable holding the base64 value. These cannot be combined with the inline key flags or `--key-file`.
+
 The home page (TUI header / Web UI File Information card) shows an `Encryption` field as `FOOTER_KEY`, `COLUMN_KEY`, or `MIXED` for encrypted files, and omits it otherwise.
 
 Opening an encrypted column without its key surfaces a dismissible popup; closing it leaves you on the column-chunks view, so you can try another column without losing context:
@@ -231,7 +233,7 @@ Opening an encrypted column without its key surfaces a dismissible popup; closin
 │5│Double_field │DOUBLE         ║             HTTP 404: {            ║                                │
 │6│Ba_field     │BYTE_ARRAY     ║    "error": "resolve column key:   ║FycXVldDA0OA==                  │
 │7│Flba_field   │FIXED_LEN_BYTE_║    decryption key required for     ║ExMTExMTExMQ==                  │
-│                               ║     column schema.double_field"    ║                                │
+│                               ║        column double_field"        ║                                │
 │                               ║                  }                 ║                                │
 │                               ║                                    ║                                │
 │                               ║                                    ║                                │
@@ -260,7 +262,13 @@ The reader validates the footer before anything is shown. Files with an invalid 
 
 Files whose schema has no leaf columns open normally: the file summary and row groups show their row counts, the column chunk list is empty, and requests for any column index return `404`.
 
-Legacy and non-standard LIST/MAP layouts (for example Athena/Hive `bag`/`array_element` wrappers, or groups annotated only by the `LIST`/`MAP` logical type) are normalized the way parquet-go reads them. Column paths use the standard `List.Element` names (e.g. `Athena.List.Element` rather than `Athena.Bag.Array_element`), and every schema format renders these fields as LIST or MAP. A repeated group without a LIST annotation is still shown as a repeated struct.
+Legacy and non-standard LIST/MAP layouts (for example Athena/Hive `bag`/`array_element` wrappers, a MAP's `entries` group, or groups annotated only by the `LIST`/`MAP` logical type) are normalized the way parquet-go reads them. Column paths use the standard `List.Element` and `Key_value` names (e.g. `Athena.List.Element` rather than `Athena.Bag.Array_element`, and `Entries_map.Key_value.Key` rather than `Entries_map.Entries.Key`), and every schema format renders these fields as LIST or MAP, except that the Go format keeps both levels of a legacy LIST whose repeated group contains a repeated field. A repeated group without a LIST annotation is still shown as a repeated struct.
+
+Reads fail on a stored page, a decompressed page, or a batch of 1,024 decoded `DELTA_BYTE_ARRAY` values larger than 256 MiB, so a corrupt or hostile file cannot exhaust memory. Raise these limits with `--max-page-size`, `--max-decompressed-size`, and `--max-decoded-batch-bytes`, or set one to `-1` to disable it (unsafe for untrusted files).
+
+Every page is also checked against its stored CRC32 checksum, so a page whose data does not match the checksum fails the read. Pass `--ignore-crc` to read such pages anyway: it is the way into a damaged file, and into an encrypted file written with `--write-crc` by v1.58.6 or earlier, whose checksums were taken over the plain bytes instead of the encrypted ones on disk.
+
+A malformed page header fails its chunk's whole page list: a chunk whose page declares a negative value count, or more values than the chunk records, shows the error instead of a page table, and the pages read before the bad header are dropped with it.
 
 ### Help
 
@@ -660,7 +668,7 @@ The tool follows a clean three-layer architecture:
 ### Core Dependencies
 - [**tview**](https://github.com/rivo/tview) - TUI framework for building terminal interfaces
 - [**tcell**](https://github.com/gdamore/tcell) - Low-level terminal handling and keyboard/mouse events
-- [**parquet-go**](https://github.com/hangxie/parquet-go) - Pure Go Parquet file reading and processing
+- [**parquet-go**](https://github.com/parquet-tools/parquet-go) - Pure Go Parquet file reading and processing
 - [**parquet-tools**](https://github.com/hangxie/parquet-tools) - Parquet schema utilities and file I/O
 - [**thrift**](https://github.com/apache/thrift) - Apache Thrift for reading Parquet page headers
 - [**clipboard**](https://github.com/atotto/clipboard) - Cross-platform clipboard support

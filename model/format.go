@@ -8,13 +8,13 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
-	"github.com/hangxie/parquet-go/v3/types"
+	"github.com/parquet-tools/parquet-go"
+	"github.com/parquet-tools/parquet-go/format"
 )
 
-var geospatialOpt = types.WithGeospatialConfig(types.NewGeospatialConfig(
-	types.WithGeometryJSONMode(types.GeospatialModeGeoJSON),
-	types.WithGeographyJSONMode(types.GeospatialModeGeoJSON),
+var geospatialOpt = parquet.WithGeospatialConfig(parquet.NewGeospatialConfig(
+	parquet.WithGeometryJSONMode(parquet.GeospatialModeGeoJSON),
+	parquet.WithGeographyJSONMode(parquet.GeospatialModeGeoJSON),
 ))
 
 // FormatBytes formats bytes as human readable size
@@ -32,7 +32,7 @@ func FormatBytes(bytes int64) string {
 }
 
 // FormatStatValue formats a min/max statistic for display based on the column's types
-func FormatStatValue(value []byte, columnMeta *parquet.ColumnMetaData, schemaElem *parquet.SchemaElement) string {
+func FormatStatValue(value []byte, columnMeta *format.ColumnMetaData, schemaElem *format.SchemaElement) string {
 	if len(value) == 0 {
 		return "-"
 	}
@@ -44,7 +44,7 @@ func FormatStatValue(value []byte, columnMeta *parquet.ColumnMetaData, schemaEle
 				return "-"
 			}
 		}
-		if schemaElem.ConvertedType != nil && *schemaElem.ConvertedType == parquet.ConvertedType_INTERVAL {
+		if schemaElem.ConvertedType != nil && *schemaElem.ConvertedType == format.ConvertedType_INTERVAL {
 			return "-"
 		}
 	}
@@ -56,11 +56,11 @@ func FormatStatValue(value []byte, columnMeta *parquet.ColumnMetaData, schemaEle
 
 	se := schemaElem
 	if se == nil {
-		se = &parquet.SchemaElement{Type: &columnMeta.Type}
+		se = &format.SchemaElement{Type: &columnMeta.Type}
 	}
 
 	// An unrenderable value still comes back with a fallback rendering, which is what we show.
-	jsonValue, _ := types.ConvertValue(rawValue, se, geospatialOpt)
+	jsonValue, _ := parquet.ConvertValue(rawValue, se, geospatialOpt)
 
 	// JSON-encode maps and slices so they render readably.
 	switch jsonValue.(type) {
@@ -82,40 +82,40 @@ func FormatStatValue(value []byte, columnMeta *parquet.ColumnMetaData, schemaEle
 }
 
 // retrieveStatValue decodes raw statistic bytes into a Go value for the physical type
-func retrieveStatValue(value []byte, parquetType parquet.Type) any {
+func retrieveStatValue(value []byte, parquetType format.Type) any {
 	if value == nil {
 		return nil
 	}
 
 	switch parquetType {
-	case parquet.Type_BYTE_ARRAY, parquet.Type_FIXED_LEN_BYTE_ARRAY:
+	case format.Type_BYTE_ARRAY, format.Type_FIXED_LEN_BYTE_ARRAY:
 		return string(value)
-	case parquet.Type_BOOLEAN:
+	case format.Type_BOOLEAN:
 		if len(value) < 1 {
 			return fmt.Sprintf("failed to read data as %s: insufficient bytes", parquetType.String())
 		}
 		return value[0]&1 != 0
-	case parquet.Type_INT32:
+	case format.Type_INT32:
 		if len(value) < 4 {
 			return fmt.Sprintf("failed to read data as %s: insufficient bytes", parquetType.String())
 		}
 		return int32(binary.LittleEndian.Uint32(value[:4]))
-	case parquet.Type_INT64:
+	case format.Type_INT64:
 		if len(value) < 8 {
 			return fmt.Sprintf("failed to read data as %s: insufficient bytes", parquetType.String())
 		}
 		return int64(binary.LittleEndian.Uint64(value[:8]))
-	case parquet.Type_INT96:
+	case format.Type_INT96:
 		if len(value) < 12 {
 			return fmt.Sprintf("failed to read data as %s: insufficient bytes", parquetType.String())
 		}
 		return string(value[:12])
-	case parquet.Type_FLOAT:
+	case format.Type_FLOAT:
 		if len(value) < 4 {
 			return fmt.Sprintf("failed to read data as %s: insufficient bytes", parquetType.String())
 		}
 		return math.Float32frombits(binary.LittleEndian.Uint32(value[:4]))
-	case parquet.Type_DOUBLE:
+	case format.Type_DOUBLE:
 		if len(value) < 8 {
 			return fmt.Sprintf("failed to read data as %s: insufficient bytes", parquetType.String())
 		}
@@ -144,7 +144,7 @@ func IsValidUTF8(s string) bool {
 }
 
 // FormatValue formats a page value for display, applying logical type conversions
-func FormatValue(val interface{}, parquetType parquet.Type, schemaElem *parquet.SchemaElement) string {
+func FormatValue(val interface{}, parquetType format.Type, schemaElem *format.SchemaElement) string {
 	if val == nil {
 		return "NULL"
 	}
@@ -156,11 +156,11 @@ func FormatValue(val interface{}, parquetType parquet.Type, schemaElem *parquet.
 
 	se := schemaElem
 	if se == nil {
-		se = &parquet.SchemaElement{Type: &parquetType}
+		se = &format.SchemaElement{Type: &parquetType}
 	}
 
 	// An unrenderable value still comes back with a fallback rendering, which is what we show.
-	formattedVal, _ := types.ConvertValue(val, se, geospatialOpt)
+	formattedVal, _ := parquet.ConvertValue(val, se, geospatialOpt)
 
 	// JSON-encode maps and slices so they render readably.
 	switch formattedVal.(type) {

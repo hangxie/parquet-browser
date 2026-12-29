@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
-	"github.com/hangxie/parquet-go/v3/reader"
+	pio "github.com/hangxie/parquet-tools/io"
+	"github.com/parquet-tools/parquet-go/format"
 )
 
 // FileInfo contains metadata about a Parquet file
@@ -32,17 +32,17 @@ type RowGroupInfo struct {
 	CompressionRatio float64
 }
 
-// ParquetReader wraps the parquet-go reader; sem serializes every use of it, metadata reads need no lock.
+// ParquetReader wraps the parquet-tools reader; sem serializes every use of it, metadata reads need no lock.
 type ParquetReader struct {
-	Reader    *reader.ParquetReader
-	metadata  *parquet.FileMetaData
+	Reader    *pio.ParquetReader
+	metadata  *format.FileMetaData
 	sem       chan struct{}
 	closeOnce sync.Once
 	closeErr  error
 }
 
 // NewParquetReader creates a new ParquetReader
-func NewParquetReader(r *reader.ParquetReader) *ParquetReader {
+func NewParquetReader(r *pio.ParquetReader) *ParquetReader {
 	return &ParquetReader{
 		Reader:   r,
 		metadata: r.Footer,
@@ -90,7 +90,7 @@ func (pr *ParquetReader) GetFileInfo() FileInfo {
 
 // detectEncryptionMode classifies the file's encryption from its file and column crypto metadata.
 func (pr *ParquetReader) detectEncryptionMode() string {
-	encrypted := (pr.Reader != nil && pr.Reader.FileCrypto != nil) ||
+	encrypted := (pr.Reader != nil && pr.Reader.Reader != nil && pr.Reader.FileCryptoMetaData() != nil) ||
 		(pr.metadata != nil && pr.metadata.IsSetEncryptionAlgorithm())
 
 	sawFooter, sawColumn := false, false

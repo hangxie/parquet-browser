@@ -4,24 +4,24 @@ import (
 	"context"
 	"testing"
 
-	"github.com/hangxie/parquet-go/v3/parquet"
-	"github.com/hangxie/parquet-go/v3/reader"
 	pio "github.com/hangxie/parquet-tools/io"
+	"github.com/parquet-tools/parquet-go"
+	"github.com/parquet-tools/parquet-go/format"
 	"github.com/stretchr/testify/require"
 )
 
 func Test_ConvertPageHeaderInfoToMetadata(t *testing.T) {
 	t.Run("DATA_PAGE", func(t *testing.T) {
-		headerInfo := reader.PageHeaderInfo{
+		headerInfo := parquet.PageHeaderInfo{
 			Index:            0,
 			Offset:           1000,
-			PageType:         parquet.PageType_DATA_PAGE,
+			PageType:         format.PageType_DATA_PAGE,
 			CompressedSize:   1024,
 			UncompressedSize: 2048,
 			NumValues:        100,
-			Encoding:         parquet.Encoding_PLAIN,
-			DefLevelEncoding: parquet.Encoding_RLE,
-			RepLevelEncoding: parquet.Encoding_RLE,
+			Encoding:         format.Encoding_PLAIN,
+			DefLevelEncoding: format.Encoding_RLE,
+			RepLevelEncoding: format.Encoding_RLE,
 		}
 
 		result := convertPageHeaderInfoToMetadata(headerInfo, nil, nil)
@@ -36,14 +36,14 @@ func Test_ConvertPageHeaderInfoToMetadata(t *testing.T) {
 	})
 
 	t.Run("DATA_PAGE_V2", func(t *testing.T) {
-		headerInfo := reader.PageHeaderInfo{
+		headerInfo := parquet.PageHeaderInfo{
 			Index:            1,
 			Offset:           2000,
-			PageType:         parquet.PageType_DATA_PAGE_V2,
+			PageType:         format.PageType_DATA_PAGE_V2,
 			CompressedSize:   1024,
 			UncompressedSize: 2048,
 			NumValues:        200,
-			Encoding:         parquet.Encoding_DELTA_BINARY_PACKED,
+			Encoding:         format.Encoding_DELTA_BINARY_PACKED,
 		}
 
 		result := convertPageHeaderInfoToMetadata(headerInfo, nil, nil)
@@ -55,14 +55,14 @@ func Test_ConvertPageHeaderInfoToMetadata(t *testing.T) {
 	})
 
 	t.Run("DICTIONARY_PAGE", func(t *testing.T) {
-		headerInfo := reader.PageHeaderInfo{
+		headerInfo := parquet.PageHeaderInfo{
 			Index:            1,
 			Offset:           500,
-			PageType:         parquet.PageType_DICTIONARY_PAGE,
+			PageType:         format.PageType_DICTIONARY_PAGE,
 			CompressedSize:   512,
 			UncompressedSize: 512,
 			NumValues:        50,
-			Encoding:         parquet.Encoding_PLAIN_DICTIONARY,
+			Encoding:         format.Encoding_PLAIN_DICTIONARY,
 		}
 
 		result := convertPageHeaderInfoToMetadata(headerInfo, nil, nil)
@@ -73,10 +73,10 @@ func Test_ConvertPageHeaderInfoToMetadata(t *testing.T) {
 	})
 
 	t.Run("INDEX_PAGE", func(t *testing.T) {
-		headerInfo := reader.PageHeaderInfo{
+		headerInfo := parquet.PageHeaderInfo{
 			Index:            2,
 			Offset:           3000,
-			PageType:         parquet.PageType_INDEX_PAGE,
+			PageType:         format.PageType_INDEX_PAGE,
 			CompressedSize:   256,
 			UncompressedSize: 256,
 		}
@@ -91,28 +91,28 @@ func Test_ConvertPageHeaderInfoToMetadata(t *testing.T) {
 func Test_ConvertPageHeaderInfoToMetadataWithStatistics(t *testing.T) {
 	t.Run("With statistics", func(t *testing.T) {
 		nullCount := int64(10)
-		stats := &parquet.Statistics{
+		stats := &format.Statistics{
 			MinValue:  []byte{0x01, 0x00, 0x00, 0x00}, // int32: 1
 			MaxValue:  []byte{0x64, 0x00, 0x00, 0x00}, // int32: 100
 			NullCount: &nullCount,
 		}
 
-		headerInfo := reader.PageHeaderInfo{
+		headerInfo := parquet.PageHeaderInfo{
 			Index:            0,
 			Offset:           1000,
-			PageType:         parquet.PageType_DATA_PAGE,
+			PageType:         format.PageType_DATA_PAGE,
 			CompressedSize:   1024,
 			UncompressedSize: 2048,
 			NumValues:        100,
-			Encoding:         parquet.Encoding_PLAIN,
-			DefLevelEncoding: parquet.Encoding_RLE,
-			RepLevelEncoding: parquet.Encoding_RLE,
+			Encoding:         format.Encoding_PLAIN,
+			DefLevelEncoding: format.Encoding_RLE,
+			RepLevelEncoding: format.Encoding_RLE,
 			HasStatistics:    true,
 			Statistics:       stats,
 		}
 
-		columnMeta := &parquet.ColumnMetaData{
-			Type: parquet.Type_INT32,
+		columnMeta := &format.ColumnMetaData{
+			Type: format.Type_INT32,
 		}
 
 		result := convertPageHeaderInfoToMetadata(headerInfo, columnMeta, nil)
@@ -126,13 +126,13 @@ func Test_ConvertPageHeaderInfoToMetadataWithStatistics(t *testing.T) {
 
 	t.Run("With null count", func(t *testing.T) {
 		nullCount := int64(10)
-		stats := &parquet.Statistics{
+		stats := &format.Statistics{
 			NullCount: &nullCount,
 		}
 
-		headerInfo := reader.PageHeaderInfo{
-			PageType:      parquet.PageType_DATA_PAGE,
-			Encoding:      parquet.Encoding_PLAIN,
+		headerInfo := parquet.PageHeaderInfo{
+			PageType:      format.PageType_DATA_PAGE,
+			Encoding:      format.Encoding_PLAIN,
 			HasStatistics: true,
 			Statistics:    stats,
 		}
@@ -147,7 +147,7 @@ func Test_ConvertPageHeaderInfoToMetadataWithStatistics(t *testing.T) {
 func Test_GetPageMetadataList_ValidIndices(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -165,7 +165,7 @@ func Test_GetPageMetadataList_ValidIndices(t *testing.T) {
 func Test_GetPageMetadataList_InvalidIndices(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -193,7 +193,7 @@ func Test_GetPageMetadataList_InvalidIndices(t *testing.T) {
 func Test_GetPageMetadata_ValidIndices(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
@@ -207,7 +207,7 @@ func Test_GetPageMetadata_ValidIndices(t *testing.T) {
 func Test_GetPageMetadata_InvalidIndices(t *testing.T) {
 	parquetReader, err := pio.NewParquetFileReader(context.Background(), fixturePath(t, "all-types.parquet"), pio.ReadOption{})
 	require.NoError(t, err)
-	defer func() { _ = parquetReader.ReadStopWithContext(context.Background()) }()
+	defer pio.CloseParquetFileReader(parquetReader)
 
 	pr := NewParquetReader(parquetReader)
 
